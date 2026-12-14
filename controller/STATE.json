@@ -1,0 +1,138 @@
+{
+  "project": "tether",
+  "contracts_version": 1,
+  "baseline": null,
+  "adr_register": "approved 2026-12-12 (all recommendations accepted)",
+  "internal_deadline": "2026-12-16T18:00:00+05:30",
+  "concurrency": {
+    "specialist_lanes": 2,
+    "reviewer": "ChatGPT (independent)"
+  },
+  "work_packages": {
+    "WP0": {
+      "tasks": [
+        "T0.1",
+        "T0.2",
+        "T0.3",
+        "T0.4"
+      ],
+      "status": "delivered_awaiting_review",
+      "revision": 1,
+      "tests": {
+        "pytest": 225,
+        "vitest": 1
+      },
+      "files": 96
+    },
+    "WP1": {
+      "tasks": [
+        "T4",
+        "T5",
+        "T6"
+      ],
+      "status": "not_started"
+    },
+    "WP2": {
+      "tasks": [
+        "T1",
+        "T2",
+        "T3"
+      ],
+      "status": "not_started"
+    },
+    "WP4": {
+      "tasks": [
+        "T7",
+        "T8"
+      ],
+      "status": "not_started"
+    },
+    "WP5": {
+      "tasks": [
+        "T9"
+      ],
+      "status": "not_started"
+    },
+    "WP6": {
+      "tasks": [
+        "T10"
+      ],
+      "status": "not_started"
+    },
+    "WP7": {
+      "tasks": [
+        "T11"
+      ],
+      "status": "not_started"
+    },
+    "WP8": {
+      "tasks": [
+        "T20"
+      ],
+      "status": "not_started"
+    },
+    "WP9": {
+      "tasks": [
+        "T12",
+        "T13"
+      ],
+      "status": "not_started"
+    },
+    "WP10": {
+      "tasks": [
+        "T14a"
+      ],
+      "status": "not_started"
+    },
+    "WP11": {
+      "tasks": [
+        "T14b"
+      ],
+      "status": "not_started"
+    },
+    "WP12": {
+      "tasks": [
+        "T15",
+        "T17"
+      ],
+      "status": "not_started"
+    },
+    "WP13": {
+      "tasks": [
+        "T16"
+      ],
+      "status": "not_started"
+    },
+    "T18": {
+      "tasks": [
+        "T18"
+      ],
+      "status": "not_started"
+    },
+    "WP14": {
+      "tasks": [
+        "T19"
+      ],
+      "status": "not_started"
+    },
+    "WP15": {
+      "tasks": [
+        "T21",
+        "T22"
+      ],
+      "status": "not_started"
+    }
+  },
+  "log": [
+    {
+      "date": "2026-12-14",
+      "event": "WP0 r1 built by controller; awaiting independent review (ChatGPT) before gate G0"
+    }
+  ],
+  "schedule": {
+    "assumed_g0": "2026-12-14T15:00+05:30",
+    "p0_complete_estimate": "2026-12-16T19:00+05:30",
+    "internal_deadline": "2026-12-16T18:00+05:30",
+    "portal_deadline_unconfirmed": "2026-12-17T05:29+05:30"
+  }
+}

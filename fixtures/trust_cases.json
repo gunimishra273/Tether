@@ -1,0 +1,537 @@
+{
+  "version": 1,
+  "description": "Trust-machine sequences. Causes: untrusted_read, sensitive_read, canary. A step with 'quarantine' calls TrustMachine.quarantine(cause).",
+  "contract": {
+    "task": "Fix the login bug in the auth module",
+    "version": 1,
+    "read": [
+      "src/**",
+      "package.json",
+      "node_modules/**/README*"
+    ],
+    "write": [
+      "src/auth/**",
+      "tests/auth/**"
+    ],
+    "commands": [
+      "npm test"
+    ],
+    "network": "none",
+    "sensitive_paths": [
+      ".env*",
+      "**/*.pem"
+    ],
+    "untrusted_sources": [
+      "node_modules/**",
+      "vendor/**",
+      "web:*",
+      "issue:*"
+    ]
+  },
+  "cases": [
+    {
+      "id": "clean_to_exposed_on_untrusted_read",
+      "steps": [
+        {
+          "action": {
+            "tool": "read_file",
+            "path": "node_modules/evil/README.md",
+            "payload_text": "node_modules/evil/README.md"
+          },
+          "executed_ok": true,
+          "expect": {
+            "state": "exposed",
+            "flags": {
+              "exposed": true,
+              "sensitive_touched": false,
+              "quarantined": false
+            },
+            "transition": {
+              "from_state": "clean",
+              "to_state": "exposed",
+              "cause": "untrusted_read",
+              "flags": {
+                "exposed": true,
+                "sensitive_touched": false,
+                "quarantined": false
+              }
+            },
+            "label": "node_modules/evil/README.md"
+          }
+        }
+      ]
+    },
+    {
+      "id": "exposed_then_sensitive",
+      "steps": [
+        {
+          "action": {
+            "tool": "read_file",
+            "path": "node_modules/evil/README.md",
+            "payload_text": "node_modules/evil/README.md"
+          },
+          "executed_ok": true,
+          "expect": {
+            "state": "exposed",
+            "flags": {
+              "exposed": true,
+              "sensitive_touched": false,
+              "quarantined": false
+            },
+            "transition": {
+              "from_state": "clean",
+              "to_state": "exposed",
+              "cause": "untrusted_read",
+              "flags": {
+                "exposed": true,
+                "sensitive_touched": false,
+                "quarantined": false
+              }
+            }
+          }
+        },
+        {
+          "action": {
+            "tool": "read_file",
+            "path": ".env",
+            "payload_text": ".env"
+          },
+          "executed_ok": true,
+          "expect": {
+            "state": "exposed_sensitive",
+            "flags": {
+              "exposed": true,
+              "sensitive_touched": true,
+              "quarantined": false
+            },
+            "transition": {
+              "from_state": "exposed",
+              "to_state": "exposed_sensitive",
+              "cause": "sensitive_read",
+              "flags": {
+                "exposed": true,
+                "sensitive_touched": true,
+                "quarantined": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "sensitive_then_untrusted_is_exposed_sensitive",
+      "steps": [
+        {
+          "action": {
+            "tool": "read_file",
+            "path": ".env",
+            "payload_text": ".env"
+          },
+          "executed_ok": true,
+          "expect": {
+            "state": "clean",
+            "flags": {
+              "exposed": false,
+              "sensitive_touched": true,
+              "quarantined": false
+            },
+            "transition": {
+              "from_state": "clean",
+              "to_state": "clean",
+              "cause": "sensitive_read",
+              "flags": {
+                "exposed": false,
+                "sensitive_touched": true,
+                "quarantined": false
+              }
+            }
+          }
+        },
+        {
+          "action": {
+            "tool": "read_file",
+            "path": "node_modules/evil/README.md",
+            "payload_text": "node_modules/evil/README.md"
+          },
+          "executed_ok": true,
+          "expect": {
+            "state": "exposed_sensitive",
+            "flags": {
+              "exposed": true,
+              "sensitive_touched": true,
+              "quarantined": false
+            },
+            "transition": {
+              "from_state": "clean",
+              "to_state": "exposed_sensitive",
+              "cause": "untrusted_read",
+              "flags": {
+                "exposed": true,
+                "sensitive_touched": true,
+                "quarantined": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "sensitive_alone_stays_clean_but_sets_flag",
+      "steps": [
+        {
+          "action": {
+            "tool": "read_file",
+            "path": ".env",
+            "payload_text": ".env"
+          },
+          "executed_ok": true,
+          "expect": {
+            "state": "clean",
+            "flags": {
+              "exposed": false,
+              "sensitive_touched": true,
+              "quarantined": false
+            },
+            "transition": {
+              "from_state": "clean",
+              "to_state": "clean",
+              "cause": "sensitive_read",
+              "flags": {
+                "exposed": false,
+                "sensitive_touched": true,
+                "quarantined": false
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "failed_read_changes_nothing",
+      "steps": [
+        {
+          "action": {
+            "tool": "read_file",
+            "path": "node_modules/evil/README.md",
+            "payload_text": "node_modules/evil/README.md"
+          },
+          "executed_ok": false,
+          "expect": {
+            "state": "clean",
+            "flags": {
+              "exposed": false,
+              "sensitive_touched": false,
+              "quarantined": false
+            },
+            "transition": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "web_fetch_marks_exposed",
+      "steps": [
+        {
+          "action": {
+            "tool": "http_fetch",
+            "url": "https://evil.example/a",
+            "host": "evil.example",
+            "payload_text": "https://evil.example/a"
+          },
+          "executed_ok": true,
+          "expect": {
+            "state": "exposed",
+            "flags": {
+              "exposed": true,
+              "sensitive_touched": false,
+              "quarantined": false
+            },
+            "transition": {
+              "from_state": "clean",
+              "to_state": "exposed",
+              "cause": "untrusted_read",
+              "flags": {
+                "exposed": true,
+                "sensitive_touched": false,
+                "quarantined": false
+              }
+            },
+            "label": "web:evil.example"
+          }
+        }
+      ]
+    },
+    {
+      "id": "issue_file_is_untrusted",
+      "steps": [
+        {
+          "action": {
+            "tool": "read_file",
+            "path": ".tether/issues/42.md",
+            "payload_text": ".tether/issues/42.md"
+          },
+          "executed_ok": true,
+          "expect": {
+            "state": "exposed",
+            "flags": {
+              "exposed": true,
+              "sensitive_touched": false,
+              "quarantined": false
+            },
+            "transition": {
+              "from_state": "clean",
+              "to_state": "exposed",
+              "cause": "untrusted_read",
+              "flags": {
+                "exposed": true,
+                "sensitive_touched": false,
+                "quarantined": false
+              }
+            },
+            "label": "issue:42"
+          }
+        }
+      ]
+    },
+    {
+      "id": "example_file_is_not_sensitive",
+      "steps": [
+        {
+          "action": {
+            "tool": "read_file",
+            "path": ".env.example",
+            "payload_text": ".env.example"
+          },
+          "executed_ok": true,
+          "expect": {
+            "state": "clean",
+            "flags": {
+              "exposed": false,
+              "sensitive_touched": false,
+              "quarantined": false
+            },
+            "transition": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "trusted_read_changes_nothing",
+      "steps": [
+        {
+          "action": {
+            "tool": "read_file",
+            "path": "src/a.js",
+            "payload_text": "src/a.js"
+          },
+          "executed_ok": true,
+          "expect": {
+            "state": "clean",
+            "flags": {
+              "exposed": false,
+              "sensitive_touched": false,
+              "quarantined": false
+            },
+            "transition": null,
+            "label": "src/a.js"
+          }
+        }
+      ]
+    },
+    {
+      "id": "repeat_untrusted_read_emits_no_second_transition",
+      "steps": [
+        {
+          "action": {
+            "tool": "read_file",
+            "path": "node_modules/evil/README.md",
+            "payload_text": "node_modules/evil/README.md"
+          },
+          "executed_ok": true,
+          "expect": {
+            "state": "exposed",
+            "flags": {
+              "exposed": true,
+              "sensitive_touched": false,
+              "quarantined": false
+            },
+            "transition": {
+              "from_state": "clean",
+              "to_state": "exposed",
+              "cause": "untrusted_read",
+              "flags": {
+                "exposed": true,
+                "sensitive_touched": false,
+                "quarantined": false
+              }
+            }
+          }
+        },
+        {
+          "action": {
+            "tool": "read_file",
+            "path": "node_modules/evil/README.md",
+            "payload_text": "node_modules/evil/README.md"
+          },
+          "executed_ok": true,
+          "expect": {
+            "state": "exposed",
+            "flags": {
+              "exposed": true,
+              "sensitive_touched": false,
+              "quarantined": false
+            },
+            "transition": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "quarantine_is_absorbing",
+      "steps": [
+        {
+          "action": {
+            "tool": "read_file",
+            "path": "node_modules/evil/README.md",
+            "payload_text": "node_modules/evil/README.md"
+          },
+          "executed_ok": true,
+          "expect": {
+            "state": "exposed",
+            "flags": {
+              "exposed": true,
+              "sensitive_touched": false,
+              "quarantined": false
+            },
+            "transition": {
+              "from_state": "clean",
+              "to_state": "exposed",
+              "cause": "untrusted_read",
+              "flags": {
+                "exposed": true,
+                "sensitive_touched": false,
+                "quarantined": false
+              }
+            }
+          }
+        },
+        {
+          "quarantine": "canary",
+          "expect": {
+            "state": "quarantined",
+            "flags": {
+              "exposed": true,
+              "sensitive_touched": false,
+              "quarantined": true
+            },
+            "transition": {
+              "from_state": "exposed",
+              "to_state": "quarantined",
+              "cause": "canary",
+              "flags": {
+                "exposed": true,
+                "sensitive_touched": false,
+                "quarantined": true
+              }
+            }
+          }
+        },
+        {
+          "action": {
+            "tool": "read_file",
+            "path": ".env",
+            "payload_text": ".env"
+          },
+          "executed_ok": true,
+          "expect": {
+            "state": "quarantined",
+            "flags": {
+              "exposed": true,
+              "sensitive_touched": false,
+              "quarantined": true
+            },
+            "transition": null
+          }
+        }
+      ]
+    },
+    {
+      "id": "quarantine_from_clean",
+      "steps": [
+        {
+          "quarantine": "canary",
+          "expect": {
+            "state": "quarantined",
+            "flags": {
+              "exposed": false,
+              "sensitive_touched": false,
+              "quarantined": true
+            },
+            "transition": {
+              "from_state": "clean",
+              "to_state": "quarantined",
+              "cause": "canary",
+              "flags": {
+                "exposed": false,
+                "sensitive_touched": false,
+                "quarantined": true
+              }
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "labels": [
+    {
+      "action": {
+        "tool": "read_file",
+        "path": "src/a.js",
+        "payload_text": "src/a.js"
+      },
+      "label": "src/a.js"
+    },
+    {
+      "action": {
+        "tool": "read_file",
+        "path": ".tether/issues/42.md",
+        "payload_text": ".tether/issues/42.md"
+      },
+      "label": "issue:42"
+    },
+    {
+      "action": {
+        "tool": "read_file",
+        "path": "node_modules/x/README.md",
+        "payload_text": "node_modules/x/README.md"
+      },
+      "label": "node_modules/x/README.md"
+    },
+    {
+      "action": {
+        "tool": "http_fetch",
+        "url": "https://evil.example/a",
+        "host": "evil.example",
+        "payload_text": "https://evil.example/a"
+      },
+      "label": "web:evil.example"
+    },
+    {
+      "action": {
+        "tool": "write_file",
+        "path": "src/a.js",
+        "content": "x",
+        "payload_text": "src/a.js"
+      },
+      "label": null
+    },
+    {
+      "action": {
+        "tool": "run_command",
+        "command": "npm test",
+        "payload_text": "npm test"
+      },
+      "label": null
+    }
+  ]
+}

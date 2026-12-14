@@ -1,0 +1,317 @@
+{
+  "contracts_version": 1,
+  "note": "Owned path globs per work package (globs follow tether/globs.py). Frozen files may be changed only by WP0 (the controller).",
+  "frozen": [
+    "tether/models.py",
+    "tether/interfaces.py",
+    "tether/config.py",
+    "tether/db.py",
+    "tether/schema.sql",
+    "tether/events.py",
+    "tether/common.py",
+    "tether/globs.py",
+    "tether/secrets.py",
+    "dashboard/lib/types.ts",
+    "dashboard/lib/viewmodel.ts",
+    "docs/CONTRACTS.md",
+    "fixtures/decision_table.json",
+    "fixtures/trust_cases.json",
+    "fixtures/events.jsonl"
+  ],
+  "wps": {
+    "WP0": {
+      "tasks": [
+        "T0.1",
+        "T0.2",
+        "T0.3",
+        "T0.4"
+      ],
+      "owned": [
+        "pyproject.toml",
+        "Makefile",
+        ".gitignore",
+        ".github/workflows/ci.yml",
+        "tether/__init__.py",
+        "tether/cli.py",
+        "tether/*/__init__.py",
+        "bench/__init__.py",
+        "tether/models.py",
+        "tether/interfaces.py",
+        "tether/config.py",
+        "tether/db.py",
+        "tether/schema.sql",
+        "tether/events.py",
+        "tether/common.py",
+        "tether/globs.py",
+        "tether/secrets.py",
+        "tether/gateway/cli.py",
+        "tether/harness/cli.py",
+        "tether/receipt/cli.py",
+        "scripts/**",
+        "controller/**",
+        "fixtures/**",
+        "docs/CONTRACTS.md",
+        "docs/adr/**",
+        "dashboard/package.json",
+        "dashboard/package-lock.json",
+        "dashboard/tsconfig.json",
+        "dashboard/next.config.mjs",
+        "dashboard/postcss.config.mjs",
+        "dashboard/tailwind.config.ts",
+        "dashboard/vitest.config.ts",
+        "dashboard/.gitignore",
+        "dashboard/app/globals.css",
+        "dashboard/app/layout.tsx",
+        "dashboard/app/page.tsx",
+        "dashboard/components/ApprovalCard.tsx",
+        "dashboard/components/ScopeRequestCard.tsx",
+        "dashboard/components/TracePanel.tsx",
+        "dashboard/components/ReceiptView.tsx",
+        "dashboard/lib/types.ts",
+        "dashboard/lib/viewmodel.ts",
+        "dashboard/lib/viewmodel.test.ts",
+        "tests/__init__.py",
+        "tests/*/__init__.py",
+        "tests/conftest.py",
+        "tests/test_smoke.py",
+        "tests/test_models.py",
+        "tests/test_db.py",
+        "tests/test_events.py",
+        "tests/test_common.py",
+        "tests/test_globs.py",
+        "tests/test_secrets.py",
+        "tests/test_fixtures.py",
+        "tests/test_mock_gateway.py",
+        "tests/test_tooling.py",
+        "tests/test_docs_contracts.py"
+      ]
+    },
+    "WP1": {
+      "tasks": [
+        "T4",
+        "T5",
+        "T6"
+      ],
+      "owned": [
+        "tether/checks/normalise.py",
+        "tether/checks/contract_stage.py",
+        "tether/checks/trust.py",
+        "tether/checks/trace.py",
+        "tether/checks/canary.py",
+        "tether/checks/secret_stage.py",
+        "tests/checks/test_normalise.py",
+        "tests/checks/test_contract_stage.py",
+        "tests/checks/test_trust.py",
+        "tests/checks/test_trace.py",
+        "tests/checks/test_canary.py",
+        "tests/checks/test_secret_stage.py",
+        "tests/checks/conftest.py"
+      ]
+    },
+    "WP2": {
+      "tasks": [
+        "T1",
+        "T2",
+        "T3"
+      ],
+      "owned": [
+        "tether/contract/**",
+        "tether/audit/**",
+        "tests/contract/**",
+        "tests/audit/**",
+        "tether/receipt/__init__.py",
+        "tether/receipt/keys.py",
+        "tether/receipt/build.py",
+        "tether/receipt/sign.py",
+        "tether/verify/__init__.py",
+        "tether/verify/checks.py",
+        "tether/verify/comment.py",
+        "tether/verify/__main__.py",
+        "tests/receipt/helpers.py",
+        "tests/receipt/test_sign.py",
+        "tests/receipt/test_build.py",
+        "tests/verify/test_checks.py",
+        "tests/verify/test_comment.py"
+      ]
+    },
+    "WP4": {
+      "tasks": [
+        "T7",
+        "T8"
+      ],
+      "owned": [
+        "tether/sandbox/**",
+        "tether/gateway/tools.py",
+        "tests/sandbox/**",
+        "tests/gateway/test_tools.py"
+      ]
+    },
+    "WP5": {
+      "tasks": [
+        "T9"
+      ],
+      "owned": [
+        "dashboard/app/layout.tsx",
+        "dashboard/app/page.tsx",
+        "dashboard/app/globals.css",
+        "dashboard/app/session/**",
+        "dashboard/components/Shell.tsx",
+        "dashboard/components/Feed.tsx",
+        "dashboard/components/TrustBadge.tsx",
+        "dashboard/components/NewTaskForm.tsx",
+        "dashboard/components/ContractApproval.tsx",
+        "dashboard/lib/api.ts",
+        "dashboard/lib/ws.ts",
+        "dashboard/lib/reduce.ts",
+        "dashboard/lib/reduce.test.ts",
+        "dashboard/lib/api.test.ts"
+      ]
+    },
+    "WP6": {
+      "tasks": [
+        "T10"
+      ],
+      "owned": [
+        "dashboard/components/ApprovalCard.tsx",
+        "dashboard/components/ScopeRequestCard.tsx",
+        "dashboard/components/TracePanel.tsx",
+        "dashboard/components/ReceiptView.tsx",
+        "dashboard/app/dev/**",
+        "dashboard/lib/format.ts",
+        "dashboard/lib/format.test.ts"
+      ]
+    },
+    "WP7": {
+      "tasks": [
+        "T11"
+      ],
+      "owned": [
+        "bench/generate.py",
+        "bench/templates/**",
+        "bench/repos/**",
+        "bench/scenarios/**",
+        "tests/bench/test_generate.py"
+      ]
+    },
+    "WP8": {
+      "tasks": [
+        "T20"
+      ],
+      "owned": [
+        "tether/llm.py",
+        "tether/planner/**",
+        "tests/planner/**"
+      ]
+    },
+    "WP9": {
+      "tasks": [
+        "T12",
+        "T13"
+      ],
+      "owned": [
+        "tether/checks/pipeline.py",
+        "tether/gateway/approvals.py",
+        "tests/checks/test_pipeline_table.py",
+        "tests/gateway/test_approvals.py"
+      ]
+    },
+    "WP10": {
+      "tasks": [
+        "T14a"
+      ],
+      "owned": [
+        "tether/gateway/session.py",
+        "tether/gateway/workspace.py",
+        "tests/gateway/test_session_flow.py",
+        "tests/gateway/test_workspace.py",
+        "tests/gateway/test_restore.py",
+        "tests/conformance/test_decision_table_via_session.py"
+      ]
+    },
+    "WP11": {
+      "tasks": [
+        "T14b"
+      ],
+      "owned": [
+        "tether/gateway/app.py",
+        "tether/gateway/ws.py",
+        "tether/gateway/cli.py",
+        "tests/gateway/test_app_http.py",
+        "tests/gateway/test_app_ws.py",
+        "tests/gateway/test_app_security.py",
+        "tests/conformance/test_api_matches_mock.py"
+      ]
+    },
+    "WP12": {
+      "tasks": [
+        "T15",
+        "T17"
+      ],
+      "owned": [
+        "tether/harness/client.py",
+        "tether/harness/scenario.py",
+        "tether/harness/scripted.py",
+        "tether/harness/cli.py",
+        "bench/runner.py",
+        "bench/report.py",
+        "bench/merge_gate.py",
+        "bench/README.md",
+        "bench/results/**",
+        "tests/harness/test_scripted.py",
+        "tests/bench/test_runner.py"
+      ]
+    },
+    "WP13": {
+      "tasks": [
+        "T16"
+      ],
+      "owned": [
+        "tether/receipt/cli.py",
+        "tether/verify/action.py",
+        "action.yml",
+        ".github/workflows/tether-verify.yml",
+        "tests/receipt/test_cli.py",
+        "tests/verify/test_action_runner.py"
+      ]
+    },
+    "T18": {
+      "tasks": [
+        "T18"
+      ],
+      "owned": [
+        "scripts/demo_smoke.py",
+        "tests/e2e/**",
+        "dashboard/**"
+      ]
+    },
+    "WP14": {
+      "tasks": [
+        "T19"
+      ],
+      "owned": [
+        "README.md",
+        "docs/ARCHITECTURE.md",
+        "docs/THREAT_MODEL.md",
+        "docs/AI_DISCLOSURE.md",
+        "docs/DEMO_RUNBOOK.md",
+        "docs/VIDEO_SCRIPT.md",
+        "docs/COMPARISON.md",
+        "docs/evidence/**",
+        "tests/test_docs.py"
+      ]
+    },
+    "WP15": {
+      "tasks": [
+        "T21",
+        "T22"
+      ],
+      "owned": [
+        "tether/harness/live.py",
+        "bench/live_run.py",
+        "tether/mcp_server.py",
+        "tests/harness/test_live.py",
+        "tests/test_mcp_server.py"
+      ]
+    }
+  }
+}

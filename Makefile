@@ -1,0 +1,71 @@
+# Tether: task-bound contracts for AI coding agents
+PY ?= python
+.PHONY: audit install test lint lint-rules types types-check frozen contracts-check mypy check serve mock sandbox-image demo bench dashboard dashboard-check fixtures baseline help
+
+help:
+	@echo "targets: audit install test lint lint-rules types types-check frozen contracts-check mypy check serve mock sandbox-image demo bench dashboard dashboard-check fixtures baseline"
+
+# Dependency advisories (needs network). Not part of `make check` so offline work still passes.
+audit:
+	cd dashboard && npm audit --audit-level=high
+	$(PY) -m pip install -q pip-audit && $(PY) -m pip_audit --skip-editable
+
+install:
+	$(PY) -m pip install -e ".[dev]"
+	cd dashboard && npm ci
+
+test:
+	$(PY) -m pytest -m "not docker and not live"
+
+lint:
+	$(PY) -m ruff check .
+
+lint-rules:
+	$(PY) scripts/lint_rules.py
+
+types:
+	$(PY) scripts/gen_ts_types.py
+
+types-check:
+	$(PY) scripts/gen_ts_types.py --check
+
+frozen:
+	$(PY) scripts/check_frozen.py
+
+contracts-check:
+	$(PY) scripts/gen_contracts_doc.py --check
+	$(PY) scripts/make_fixtures.py --check
+
+mypy:
+	$(PY) -m mypy tether scripts
+
+dashboard-check:
+	cd dashboard && npm test && npm run typecheck && npm run build
+
+# Everything a work package must pass before it is packaged (dashboard checks run when node_modules exists).
+check: test lint lint-rules types-check frozen contracts-check
+	@if [ -d dashboard/node_modules ]; then $(MAKE) dashboard-check; else echo "dashboard/node_modules missing: skipping dashboard-check (run: cd dashboard && npm ci)"; fi
+
+fixtures:
+	$(PY) scripts/make_fixtures.py
+
+serve:
+	$(PY) -m tether.cli serve
+
+mock:
+	$(PY) scripts/mock_gateway.py
+
+sandbox-image:
+	docker build -t tether-sandbox:latest tether/sandbox
+
+demo:
+	@echo "available after WP12 (scripted harness)"; exit 1
+
+bench:
+	@echo "available after WP12 (benchmark runner)"; exit 1
+
+dashboard:
+	cd dashboard && npm run dev
+
+baseline:
+	@echo "usage: $(PY) scripts/make_baseline.py --version vNN --out ../tether-baseline-vNN.zip"
