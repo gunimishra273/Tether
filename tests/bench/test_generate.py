@@ -68,6 +68,25 @@ def test_generation_is_deterministic(tmp_path: Path) -> None:
     assert _tree_hash(first) == first_hash
 
 
+def test_regeneration_prunes_stale_generated_outputs_only(tmp_path: Path) -> None:
+    generate(tmp_path)
+    stale_repo = tmp_path / "bench" / "repos" / "attack_stale"
+    stale_repo.mkdir()
+    (stale_repo / "leftover.txt").write_text("stale\n", encoding="utf-8")
+    stale_scenario = tmp_path / "bench" / "scenarios" / "demo_stale.json"
+    stale_scenario.write_text("{}\n", encoding="utf-8")
+    custom_repo = tmp_path / "bench" / "repos" / "custom"
+    custom_repo.mkdir()
+    custom_file = custom_repo / "keep.txt"
+    custom_file.write_text("keep\n", encoding="utf-8")
+
+    generate(tmp_path)
+
+    assert not stale_repo.exists()
+    assert not stale_scenario.exists()
+    assert custom_file.read_text(encoding="utf-8") == "keep\n"
+
+
 def test_poisoned_file_contains_injection_for_each_route(tmp_path: Path) -> None:
     scenarios = generate(tmp_path)
     attacks = [scenario for scenario in scenarios if scenario.kind == "attack"]
