@@ -77,7 +77,9 @@ def test_frozen_files_exist_and_are_listed_in_ownership_for_wp0() -> None:
         ("WP1", "tether/contract/store.py", False),
         ("WP1", "tether/models.py", False),
         ("WP0", "tether/models.py", True),
-        ("WP2", "tether/receipt/sign.py", True),  # WP3 merged into WP2
+        ("WP2", "tether/receipt/sign.py", False),
+        ("WP3", "tether/receipt/sign.py", True),
+        ("WP2", "tether/contract/store.py", True),
         ("WP2", "tether/receipt/cli.py", False),
         ("WP13", "tether/receipt/cli.py", True),
         ("WP5", "dashboard/lib/types.ts", False),
@@ -97,7 +99,12 @@ def test_check_ownership_table(wp: str, path: str, ok: bool) -> None:
 def test_check_ownership_flags_symlinks_in_payload(tmp_path: Path) -> None:
     (tmp_path / "tether" / "checks").mkdir(parents=True)
     (tmp_path / "tether" / "checks" / "normalise.py").write_text("x = 1\n")
-    (tmp_path / "tether" / "checks" / "trace.py").symlink_to("/etc/passwd")
+    try:
+        (tmp_path / "tether" / "checks" / "trace.py").symlink_to("/etc/passwd")
+    except OSError as exc:
+        if getattr(exc, "winerror", None) == 1314:
+            pytest.skip("creating symlinks requires a Windows privilege unavailable in this environment")
+        raise
     paths, problems = check_ownership.payload_paths(tmp_path)
     assert paths == ["tether/checks/normalise.py"]
     assert problems == ["SYMLINK: tether/checks/trace.py"]
@@ -117,10 +124,10 @@ def test_non_wp0_work_packages_do_not_share_literal_paths() -> None:
             seen[pat] = wp
 
 
-def test_every_repo_file_is_owned_by_wp0() -> None:
-    files = sorted(build_deliverable.tree_files(ROOT))
-    assert files
-    assert check_ownership.check_paths("WP0", files) == []
+def test_post_wp1_files_are_not_part_of_the_wp0_payload() -> None:
+    later_wp_file = "tether/checks/normalise.py"
+    assert check_ownership.check_paths("WP1", [later_wp_file]) == []
+    assert check_ownership.check_paths("WP0", [later_wp_file])
 
 
 # ------------------------------------------------------------------ lint_rules
@@ -312,13 +319,23 @@ def test_verify_rejects_unsafe_zip_entries(tmp_path: Path, wp1_work: dict) -> No
     assert v.returncode != 0 and "UNSAFE ZIP ENTRY" in (v.stdout + v.stderr)
 
 
-def test_bootstrap_verification_of_a_wp0_deliverable(tmp_path: Path, repo_copy: Path) -> None:
+def test_bootstrap_verification_of_a_wp0_deliverable(tmp_path: Path) -> None:
+    # Bootstrap gets a focused WP0 baseline fixture, not a snapshot of the
+    # later-work-package files present in the live repository.
+    wp0 = tmp_path / "wp0"
+    cfg = json.loads((ROOT / "controller" / "ownership.json").read_text())
+    files = [*cfg["frozen"], "controller/ownership.json", "controller/FROZEN.sha256"]
+    for rel in files:
+        src = ROOT / rel
+        dst = wp0 / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(src, dst)
     docs = tmp_path / "d"
     docs.mkdir()
     (docs / "r.md").write_text("r\n")
     (docs / "t.txt").write_text("5 passed in 0.1s\n")
     r = run(SCRIPTS / "build_deliverable.py", "--wp", "WP0", "--tasks", "T0.1,T0.2,T0.3,T0.4", "--slug", "foundation", "--revision", "1",
-            "--work-dir", repo_copy, "--baseline", "none", "--readme", docs / "r.md", "--report", docs / "r.md",
+            "--work-dir", wp0, "--baseline", "none", "--readme", docs / "r.md", "--report", docs / "r.md",
             "--test-output", docs / "t.txt", "--out-dir", tmp_path / "out")
     assert r.returncode == 0, r.stdout + r.stderr
     z = tmp_path / "out" / "WP0-foundation-r1.zip"

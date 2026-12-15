@@ -111,14 +111,20 @@
     "WP2": {
       "tasks": [
         "T1",
-        "T2",
-        "T3"
+        "T2"
       ],
       "owned": [
         "tether/contract/**",
         "tether/audit/**",
         "tests/contract/**",
-        "tests/audit/**",
+        "tests/audit/**"
+      ]
+    },
+    "WP3": {
+      "tasks": [
+        "T3"
+      ],
+      "owned": [
         "tether/receipt/__init__.py",
         "tether/receipt/keys.py",
         "tether/receipt/build.py",
