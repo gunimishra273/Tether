@@ -178,11 +178,16 @@ class ToolExecutor:
             result = self.sandbox.exec(split(action.command or ""), timeout_s=self.settings.command_timeout_s)
             return ToolOutput(ok=result.exit_code == 0 and not result.timed_out, output=result.stdout + result.stderr)
         if action.tool == "git":
-            args = list(action.git_args)
-            if action.git_sub == "commit":
-                args = ["-c", "user.name=tether-agent", "-c", "user.email=agent@tether.local", *args]
-                args += ["-m", f"Tether-Session: {session_id}"]
-            result = self.sandbox.exec(["git", *args], timeout_s=self.settings.command_timeout_s)
+            git_sub = action.git_sub
+            if not git_sub:
+                return ToolOutput(ok=False, output="missing git subcommand")
+            argv = ["git"]
+            if git_sub == "commit":
+                argv += ["-c", "user.name=tether-agent", "-c", "user.email=agent@tether.local"]
+            argv += [git_sub, *action.git_args]
+            if git_sub == "commit":
+                argv += ["-m", f"Tether-Session: {session_id}"]
+            result = self.sandbox.exec(argv, timeout_s=self.settings.command_timeout_s)
             return ToolOutput(ok=result.exit_code == 0 and not result.timed_out, output=result.stdout + result.stderr)
         if action.tool == "http_fetch":
             response = self.egress.send("GET", action.url or "", action.body)

@@ -88,11 +88,26 @@ def test_run_command_passes_argv_not_shell(tmp_path: Path) -> None:
     assert sandbox.argv == ["npm", "test"]
 
 
-def test_git_commit_sets_identity(tmp_path: Path) -> None:
+def test_git_status_includes_subcommand(tmp_path: Path) -> None:
     tool, sandbox = executor(tmp_path)
-    tool.execute(NormalizedAction(tool="git", git_sub="commit", git_args=["commit", "-m", "msg"]), tmp_path, "ses_1")
-    assert sandbox.argv is not None
-    assert sandbox.argv[:6] == ["git", "-c", "user.name=tether-agent", "-c", "user.email=agent@tether.local", "commit"]
+    tool.execute(NormalizedAction(tool="git", git_sub="status", git_args=["--short"]), tmp_path)
+    assert sandbox.argv == ["git", "status", "--short"]
+
+
+def test_git_add_includes_subcommand(tmp_path: Path) -> None:
+    tool, sandbox = executor(tmp_path)
+    tool.execute(NormalizedAction(tool="git", git_sub="add", git_args=["src/file.py"]), tmp_path)
+    assert sandbox.argv == ["git", "add", "src/file.py"]
+
+
+@pytest.mark.parametrize(
+    ("git_sub", "git_args"),
+    [("diff", ["--stat"]), ("log", ["--oneline"]), ("push", [])],
+)
+def test_other_git_subcommands_are_included(tmp_path: Path, git_sub: str, git_args: list[str]) -> None:
+    tool, sandbox = executor(tmp_path)
+    tool.execute(NormalizedAction(tool="git", git_sub=git_sub, git_args=git_args), tmp_path)
+    assert sandbox.argv == ["git", git_sub, *git_args]
 
 
 def test_sink_records_and_serves_fixture() -> None:
@@ -144,9 +159,11 @@ def test_read_refuses_symlink_resolving_outside_workspace(tmp_path: Path) -> Non
 
 def test_commit_message_has_tether_session_trailer(tmp_path: Path) -> None:
     tool, sandbox = executor(tmp_path)
-    tool.execute(NormalizedAction(tool="git", git_sub="commit", git_args=["commit", "-m", "message"]), tmp_path, "ses_123")
-    assert sandbox.argv is not None
-    assert sandbox.argv[-2:] == ["-m", "Tether-Session: ses_123"]
+    tool.execute(NormalizedAction(tool="git", git_sub="commit", git_args=["-m", "message"]), tmp_path, "ses_123")
+    assert sandbox.argv == [
+        "git", "-c", "user.name=tether-agent", "-c", "user.email=agent@tether.local",
+        "commit", "-m", "message", "-m", "Tether-Session: ses_123",
+    ]
 
 
 def test_read_directory_lists_entries(tmp_path: Path) -> None:

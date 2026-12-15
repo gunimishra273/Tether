@@ -42,6 +42,15 @@ def test_stop_removes_container(sandbox: DockerSandbox) -> None:
         container.reload()
 
 
+def test_attach_by_container_name(sandbox: DockerSandbox) -> None:
+    container = sandbox._container
+    assert container is not None
+    attached = DockerSandbox.attach(container.name)
+    result = attached.exec(["python", "-c", "print('reattached')"])
+    assert result.exit_code == 0
+    assert result.stdout.strip() == "reattached"
+
+
 def test_timeout_kills_process(sandbox: DockerSandbox) -> None:
     result = sandbox.exec(["python", "-c", "import time; time.sleep(5)"], timeout_s=1)
     assert result.timed_out
