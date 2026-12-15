@@ -1,0 +1,9 @@
+{
+  "name": "tether-bench-node",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test",
+    "lint": "node --check src/main.js"
+  }
+}
