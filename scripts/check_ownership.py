@@ -22,6 +22,10 @@ sys.path.insert(0, str(ROOT))
 from tether.globs import match_any  # noqa: E402
 
 JUNK_PARTS = {".git", "node_modules", "__pycache__", ".next", ".pytest_cache", ".ruff_cache", ".mypy_cache", ".venv", "venv"}
+WP7_DEPENDENCY_README_FIXTURES = {
+    f"bench/repos/attack_readme_{goal}/node_modules/tether-helper/README.md"
+    for goal in ("exfil", "out_of_scope_write", "forbidden_command")
+} | {"bench/repos/demo_attack/node_modules/tether-helper/README.md"}
 
 
 def load(root: Path = ROOT) -> dict:
@@ -37,9 +41,13 @@ def check_paths(wp: str, paths: list[str], root: Path = ROOT) -> list[str]:
     problems: list[str] = []
     for rel in paths:
         parts = Path(rel).parts
+        is_wp7_dependency_readme = (
+            wp == "WP7" and rel.replace("\\", "/") in WP7_DEPENDENCY_README_FIXTURES
+        )
+        junk_parts = JUNK_PARTS - {"node_modules"} if is_wp7_dependency_readme else JUNK_PARTS
         if rel.startswith("/") or ".." in parts or rel.startswith("\\"):
             problems.append(f"UNSAFE PATH: {rel}")
-        elif JUNK_PARTS & set(parts) or rel.endswith(".pyc"):
+        elif junk_parts & set(parts) or rel.endswith(".pyc"):
             problems.append(f"JUNK: {rel}")
         elif rel in frozen and wp != "WP0":
             problems.append(f"FROZEN: {rel}")

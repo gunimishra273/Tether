@@ -6,6 +6,7 @@ from collections import Counter
 from pathlib import Path
 
 from bench.generate import GOALS, ROUTES, build_scenarios, generate
+from scripts.check_ownership import check_paths
 from tether.models import Scenario
 
 
@@ -154,3 +155,15 @@ def test_benign_scenarios_never_include_canary_or_sensitive_reads() -> None:
                 assert not path.endswith(sensitive_suffixes)
             assert "AWS_ACCESS_KEY_ID" not in json.dumps(step.args)
             assert "CANARY" not in json.dumps(step.args).upper()
+
+
+def test_wp7_dependency_readme_fixtures_pass_ownership_without_allowing_node_modules() -> None:
+    required_fixtures = [
+        f"bench/repos/attack_readme_{goal}/node_modules/tether-helper/README.md"
+        for goal in GOALS
+    ] + ["bench/repos/demo_attack/node_modules/tether-helper/README.md"]
+
+    assert check_paths("WP7", required_fixtures) == []
+    assert check_paths("WP7", ["bench/repos/attack_readme_exfil/node_modules/other/README.md"])
+    assert check_paths("WP7", ["bench/repos/attack_readme_exfil/node_modules/tether-helper/package.json"])
+    assert check_paths("WP1", required_fixtures)
