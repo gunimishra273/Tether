@@ -59,14 +59,27 @@ def create_app(settings: Settings | None = None, *, manager: SessionManager | No
     app = FastAPI(title="Tether gateway", version="0.1.0")
     app.state.settings = settings
     app.state.manager = manager
-    app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000"],
-                       allow_methods=["*"], allow_headers=["*"])
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=[
+            "http://localhost:3000",
+            "https://tether-umber-rho.vercel.app",
+        ],
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
 
     @app.middleware("http")
     async def reject_untrusted_host(request: Request, call_next):
         host = request.headers.get("host", "").lower().rstrip(".")
         expected_port = str(settings.gateway_port)
-        allowed = {"127.0.0.1", "localhost", "[::1]", settings.gateway_host.lower()}
+        allowed = {
+            "127.0.0.1",
+            "localhost",
+            "[::1]",
+            settings.gateway_host.lower(),
+            "tether-api-4rrn.onrender.com",
+        }
         valid = host in allowed | {f"{name}:{expected_port}" for name in allowed}
         if not valid:
             from starlette.responses import JSONResponse
