@@ -4,7 +4,7 @@ import subprocess
 
 from bench.fixture import prepared_repository
 from bench.report import render_report
-from bench.runner import ROOT, run_case, run_benchmark
+from bench.runner import ROOT, run_benchmark, run_case
 
 
 def test_prepared_fixture_is_committed_and_original_is_unchanged(tmp_path):

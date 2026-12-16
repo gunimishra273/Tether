@@ -19,8 +19,8 @@ def _run(args: argparse.Namespace) -> int:
     if args.approver == "human":
         print("Dashboard: http://localhost:3000")
     if args.gateway == "in-process":
-        from tether.gateway.app import create_app
         from tether.config import Settings
+        from tether.gateway.app import create_app
         app = create_app(Settings.from_env().model_copy(update={"sandbox_backend": args.sandbox,
                                                                 "admin_token": token}))
         client = GatewayClient(app=app, admin_token=token)

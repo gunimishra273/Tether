@@ -11,8 +11,17 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from tether.audit.redact import Redactor
-from tether.models import (ApprovalView, ApproveContractRequest, Contract, CreateSessionRequest,
-                           ReceiptBundle, ResolveRequest, SessionView, ToolRequest, ToolResponse)
+from tether.models import (
+    ApprovalView,
+    ApproveContractRequest,
+    Contract,
+    CreateSessionRequest,
+    ReceiptBundle,
+    ResolveRequest,
+    SessionView,
+    ToolRequest,
+    ToolResponse,
+)
 
 
 class GatewayClient:

@@ -6,8 +6,8 @@ from contextlib import nullcontext
 from pathlib import Path
 
 from bench.fixture import prepared_repository
-from tether.models import CreateSessionRequest, Scenario, ScenarioResult, StepResult
 from tether.harness.client import Approver, GatewayClient, HumanApprover, substitute
+from tether.models import CreateSessionRequest, Scenario, ScenarioResult, StepResult
 
 
 def run_scenario(scenario: Scenario, client: GatewayClient, approver: Approver, *, enforce: bool = True,

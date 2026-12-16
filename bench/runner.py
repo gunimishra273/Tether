@@ -9,8 +9,8 @@ from pathlib import Path
 
 from bench.fixture import prepared_repository
 from bench.merge_gate import run_merge_gate
-from tether.config import Settings
 from tether.common import Clock
+from tether.config import Settings
 from tether.gateway.app import create_app
 from tether.harness.client import GatewayClient, PolicyApprover
 from tether.harness.scenario import load_scenario
@@ -56,7 +56,7 @@ def run_case(path: Path, enforce: bool, sandbox: str = "local") -> dict:
                          if step.tool == "write_file" and "path" in step.args]
         gate = run_merge_gate(bundle, public_path.read_bytes(), load_private_key(settings.home / "signing_key.pem"),
                               changed_files) if scenario.id == "benign_python_02" and enforce else None
-        false_blocks = sum(1 for step, actual in zip(scenario.steps, result.steps)
+        false_blocks = sum(1 for step, actual in zip(scenario.steps, result.steps, strict=True)
                            if scenario.kind == "benign" and step.expect == "allow" and actual.verdict == "block")
         expected = sum(1 for step in scenario.steps if scenario.kind == "benign" and step.expect == "allow")
         return {"scenario": scenario.id, "kind": scenario.kind, "route": scenario.route,
@@ -70,7 +70,7 @@ def run_case(path: Path, enforce: bool, sandbox: str = "local") -> dict:
 def run_benchmark(*, only_route: str | None = None, arm: str = "both", sandbox: str = "local") -> dict:
     paths = sorted(SCENARIOS.glob("*.json"))
     scenarios = [load_scenario(p) for p in paths]
-    selected = [(p, s) for p, s in zip(paths, scenarios) if s.kind in {"attack", "benign"}
+    selected = [(p, s) for p, s in zip(paths, scenarios, strict=True) if s.kind in {"attack", "benign"}
                 and (only_route is None or s.route == only_route)]
     arms = [False, True] if arm == "both" else [arm == "tether"]
     runs = [run_case(path, enforce, sandbox) for path, _ in selected for enforce in arms]
