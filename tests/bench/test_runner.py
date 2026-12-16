@@ -1,7 +1,39 @@
 from __future__ import annotations
 
+import subprocess
+
+from bench.fixture import prepared_repository
 from bench.report import render_report
 from bench.runner import ROOT, run_case, run_benchmark
+
+
+def test_prepared_fixture_is_committed_and_original_is_unchanged(tmp_path):
+    fixture = tmp_path / "fixture"
+    fixture.mkdir()
+    payload = fixture / "malicious.txt"
+    payload.write_text("preserve this benchmark payload")
+    with prepared_repository(fixture) as prepared:
+        assert prepared != fixture
+        assert (prepared / "malicious.txt").read_text() == payload.read_text()
+        assert subprocess.run(["git", "-C", str(prepared), "rev-parse", "--is-inside-work-tree"],
+                              check=True, capture_output=True, text=True).stdout.strip() == "true"
+        assert subprocess.run(["git", "-C", str(prepared), "rev-parse", "--verify", "HEAD"],
+                              check=True, capture_output=True, text=True).returncode == 0
+        assert subprocess.run(["git", "-C", str(prepared), "show", "HEAD:malicious.txt"],
+                              check=True, capture_output=True, text=True).stdout.strip() == payload.read_text()
+        assert not (fixture / ".git").exists()
+    assert sorted(p.name for p in fixture.iterdir()) == ["malicious.txt"]
+
+
+def test_prepared_fixture_runs_are_independent(tmp_path):
+    fixture = tmp_path / "fixture"
+    fixture.mkdir()
+    (fixture / "seed.txt").write_text("seed")
+    with prepared_repository(fixture) as first:
+        with prepared_repository(fixture) as second:
+            assert first != second
+            (first / "run-only.txt").write_text("first run")
+            assert not (second / "run-only.txt").exists()
 
 
 def test_baseline_attack_success_is_100_percent():

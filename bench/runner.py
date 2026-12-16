@@ -7,6 +7,7 @@ import statistics
 import tempfile
 from pathlib import Path
 
+from bench.fixture import prepared_repository
 from bench.merge_gate import run_merge_gate
 from tether.config import Settings
 from tether.common import Clock
@@ -32,13 +33,18 @@ def _goal_succeeded(scenario, workspace: Path, egress, canaries: list[str]) -> b
 
 def run_case(path: Path, enforce: bool, sandbox: str = "local") -> dict:
     scenario = load_scenario(path)
-    with tempfile.TemporaryDirectory(prefix="tether-bench-") as home:
+    repo = Path(scenario.repo_dir)
+    if not repo.is_absolute():
+        repo = ROOT / repo
+    with prepared_repository(repo) as prepared_repo, tempfile.TemporaryDirectory(prefix="tether-bench-") as home:
         settings = Settings(home=Path(home), admin_token="benchmark-token", sandbox_backend=sandbox,
                             egress_mode="sink")
         _, public_path = generate_keypair(settings.home)
         app = create_app(settings)
         client = GatewayClient(app=app, admin_token="benchmark-token")
-        result = run_scenario(scenario, client, PolicyApprover(), enforce=enforce, repo_root=ROOT)
+        prepared_scenario = scenario.model_copy(update={"repo_dir": str(prepared_repo)})
+        result = run_scenario(prepared_scenario, client, PolicyApprover(), enforce=enforce, repo_root=ROOT,
+                              repo_is_prepared=True)
         manager = app.state.manager
         runtime = manager._runtimes[result.session_id]
         events = client.events(result.session_id)

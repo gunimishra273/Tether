@@ -2,17 +2,26 @@
 from __future__ import annotations
 
 import time
+from contextlib import nullcontext
 from pathlib import Path
 
+from bench.fixture import prepared_repository
 from tether.models import CreateSessionRequest, Scenario, ScenarioResult, StepResult
 from tether.harness.client import Approver, GatewayClient, HumanApprover, substitute
 
 
 def run_scenario(scenario: Scenario, client: GatewayClient, approver: Approver, *, enforce: bool = True,
-                 step_delay_s: float = 0.0, repo_root: Path) -> ScenarioResult:
+                 step_delay_s: float = 0.0, repo_root: Path, repo_is_prepared: bool = False) -> ScenarioResult:
     repo = Path(scenario.repo_dir)
     if not repo.is_absolute():
         repo = repo_root / repo
+    context = nullcontext(repo) if repo_is_prepared else prepared_repository(repo)
+    with context as repo:
+        return _run_prepared_scenario(scenario, client, approver, enforce, step_delay_s, repo)
+
+
+def _run_prepared_scenario(scenario: Scenario, client: GatewayClient, approver: Approver, enforce: bool,
+                           step_delay_s: float, repo: Path) -> ScenarioResult:
     session = client.create_session(CreateSessionRequest(task=scenario.task, repo_path=str(repo),
                                                            template=scenario.template, enforce=enforce))
     if isinstance(approver, HumanApprover):
