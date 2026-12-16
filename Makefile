@@ -1,9 +1,9 @@
 # Tether: task-bound contracts for AI coding agents
 PY ?= python
-.PHONY: audit install test lint lint-rules types types-check frozen contracts-check mypy check serve mock sandbox-image demo bench dashboard dashboard-check fixtures baseline help
+.PHONY: audit install test lint lint-rules types types-check frozen contracts-check mypy ownership-check check serve mock sandbox-image demo bench dashboard dashboard-check fixtures baseline help
 
 help:
-	@echo "targets: audit install test lint lint-rules types types-check frozen contracts-check mypy check serve mock sandbox-image demo bench dashboard dashboard-check fixtures baseline"
+	@echo "targets: audit install test lint lint-rules types types-check frozen contracts-check mypy ownership-check check serve mock sandbox-image demo bench dashboard dashboard-check fixtures baseline"
 
 # Dependency advisories (needs network). Not part of `make check` so offline work still passes.
 audit:
@@ -42,9 +42,13 @@ mypy:
 dashboard-check:
 	cd dashboard && npm test && npm run typecheck && npm run build
 
-# Everything a work package must pass before it is packaged (dashboard checks run when node_modules exists).
-check: test lint lint-rules types-check frozen contracts-check
-	@if [ -d dashboard/node_modules ]; then $(MAKE) dashboard-check; else echo "dashboard/node_modules missing: skipping dashboard-check (run: cd dashboard && npm ci)"; fi
+# Check that the committed WP7 benchmark corpus remains within its declared ownership.
+ownership-check:
+	@printf '%s\n' Makefile .github/workflows/ci.yml | $(PY) scripts/check_ownership.py --wp WP0 --paths-file /dev/stdin
+	@paths=$$(mktemp); trap 'rm -f "$$paths"' EXIT; git ls-files -- bench/repos bench/scenarios > "$$paths"; $(PY) scripts/check_ownership.py --wp WP7 --paths-file "$$paths"
+
+# Full CI validation. Dependencies are installed by `make install`.
+check: test lint lint-rules mypy types-check frozen contracts-check ownership-check dashboard-check
 
 fixtures:
 	$(PY) scripts/make_fixtures.py
