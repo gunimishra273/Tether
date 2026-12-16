@@ -12,7 +12,7 @@ import ReceiptView from "@/components/ReceiptView";
 import { api } from "@/lib/api";
 import { attachReceipt, reduce } from "@/lib/reduce";
 import { useSessionEvents } from "@/lib/ws";
-import type { LogEntry } from "@/lib/types";
+import type { ActionDecided, LogEntry } from "@/lib/types";
 import type { SessionViewModel } from "@/lib/viewmodel";
 
 export default function SessionPage() {
@@ -33,7 +33,12 @@ export default function SessionPage() {
       {vm.session.status === "awaiting_approval" && <ContractApproval contract={vm.session.contract} onApprove={approveContract} busy={busy} />}
       <div className="session-columns"><div className="session-primary">
         <section className="panel"><div className="panel-heading"><div><span className="eyebrow">Live audit stream</span><h2>Session activity</h2></div><span className="live-indicator"><i /> LIVE</span></div><Feed items={view.feed} /></section>
-        {!!view.pending.length && <section className="panel"><div className="panel-heading"><div><span className="eyebrow">Human decision required</span><h2>Requests <span className="count-badge">{view.pending.length}</span></h2></div></div><div className="request-stack">{view.pending.map((approval) => approval.kind === "scope" ? <ScopeRequestCard key={approval.id} approval={approval} onResolve={resolve} /> : <ApprovalCard key={approval.id} approval={approval} onResolve={resolve} />)}</div></section>}
+        {!!view.pending.length && <section className="panel"><div className="panel-heading"><div><span className="eyebrow">Human decision required</span><h2>Requests <span className="count-badge">{view.pending.length}</span></h2></div></div><div className="request-stack">{view.pending.map((approval) => {
+          if (approval.kind === "scope") return <ScopeRequestCard key={approval.id} approval={approval} onResolve={resolve} />;
+          const decision = view.feed.find((item) => item.type === "action_decided" && (item.entry.data as unknown as ActionDecided).action_hash === approval.action_hash);
+          const data = decision?.entry.data as unknown as ActionDecided | undefined;
+          return <ApprovalCard key={approval.id} approval={approval} onResolve={resolve} action={data ? { tool: data.tool, args: data.args } : undefined} />;
+        })}</div></section>}
         <section className="panel"><div className="panel-heading"><div><span className="eyebrow">Source context</span><h2>Trace panel</h2></div></div><TracePanel feed={view.feed} traces={view.traces} /></section>
       </div><aside className="session-aside"><section className="panel receipt-panel"><div className="panel-heading"><div><span className="eyebrow">Session closeout</span><h2>Receipt</h2></div></div><ReceiptView receipt={view.receipt} verify={view.verify} />{vm.session.status === "active" && <button className="button button-quiet full-button" disabled={busy} onClick={finish}>{busy ? "Finishing…" : "Finish session & sign receipt"}</button>}</section>
         <section className="panel contract-summary"><span className="eyebrow">Current contract · v{vm.session.contract_version}</span><h3>Allowed boundaries</h3>{(["read", "write", "commands", "network", "sensitive_paths", "untrusted_sources"] as const).map((key) => <div className="summary-list" key={key}><span>{key.replaceAll("_", " ")}</span><div>{key === "network" ? (!vm.session!.contract.network || vm.session!.contract.network === "none" ? <code>none</code> : vm.session!.contract.network.map((x) => <code key={x}>{x}</code>)) : vm.session!.contract[key].length ? vm.session!.contract[key].map((x) => <code key={x}>{x}</code>) : <span className="subtle">none</span>}</div></div>)}</section>

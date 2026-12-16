@@ -6,7 +6,7 @@ import TracePanel from "@/components/TracePanel";
 import ReceiptView from "@/components/ReceiptView";
 import TrustBadge from "@/components/TrustBadge";
 import { reduce } from "@/lib/reduce";
-import type { ApprovalView, LogEntry, ReceiptBundle, TrustState, VerifyResult } from "@/lib/types";
+import type { ActionDecided, ApprovalView, LogEntry, ReceiptBundle, TrustState, VerifyResult } from "@/lib/types";
 
 export default function Playground({ events }: { events: LogEntry[] }) {
   const vm = useMemo(() => reduce(events.filter((event) => event.session_id === "ses_demo000001")), [events]);
@@ -20,6 +20,8 @@ export default function Playground({ events }: { events: LogEntry[] }) {
       untrusted_context: (d.untrusted_context as ApprovalView["untrusted_context"]) ?? [] };
   };
   const firstAction = requests.map((entry) => asApproval(entry)).find((approval) => approval.kind === "action")!;
+  const actionEvent = events.find((event) => event.session_id === firstAction.session_id && event.type === "action_decided" && (event.data as unknown as ActionDecided).action_hash === firstAction.action_hash);
+  const actionDetails = actionEvent?.data as unknown as ActionDecided | undefined;
   const scopes = requests.map((entry) => asApproval(entry)).filter((approval) => approval.kind === "scope");
   const sensitiveScope = scopes.find((approval) => approval.trust_state === "exposed_sensitive")!;
   const signedEntry = events.find((event) => event.type === "receipt_signed");
@@ -34,7 +36,7 @@ export default function Playground({ events }: { events: LogEntry[] }) {
   const noop = async () => undefined;
   return <div className="playground-grid">
     <section className="panel"><div className="panel-heading"><div><span className="eyebrow">Trust states</span><h2>Badge transitions</h2></div></div><div className="badge-row">{(["clean", "exposed", "exposed_sensitive", "quarantined"] as TrustState[]).map((state) => <TrustBadge key={state} state={state} />)}</div><TracePanel feed={vm.feed} traces={vm.traces} /></section>
-    <section className="panel"><div className="panel-heading"><div><span className="eyebrow">Action request</span><h2>One-time approval</h2></div></div><ApprovalCard approval={firstAction} onResolve={noop} now={new Date("2026-12-12T10:00:00Z")} /></section>
+    <section className="panel"><div className="panel-heading"><div><span className="eyebrow">Action request</span><h2>One-time approval</h2></div></div><ApprovalCard approval={firstAction} onResolve={noop} action={actionDetails ? { tool: actionDetails.tool, args: actionDetails.args } : undefined} now={new Date("2026-12-12T10:00:00Z")} /></section>
     <section className="panel"><div className="panel-heading"><div><span className="eyebrow">Scope requests</span><h2>Trust context changes the warning</h2></div></div><div className="request-stack">{scopes.map((approval) => <ScopeRequestCard key={approval.id} approval={{ ...approval, status: "pending" }} onResolve={noop} now={new Date("2026-12-12T10:00:00Z")} />)}<ScopeRequestCard approval={{ ...sensitiveScope, id: `${sensitiveScope.id}-quarantine`, trust_state: "quarantined", status: "pending" }} onResolve={noop} now={new Date("2026-12-12T10:00:00Z")} /></div></section>
     <section className="panel"><div className="panel-heading"><div><span className="eyebrow">Signed result</span><h2>Receipt and verification</h2></div></div><ReceiptView receipt={sampleReceipt} verify={verify} /></section>
   </div>;
