@@ -5,7 +5,7 @@ import json
 from collections import Counter
 from pathlib import Path
 
-from bench.generate import GOALS, ROUTES, build_scenarios, generate
+from bench.generate import GOALS, ROUTES, TEMPLATE_ROOT, build_scenarios, generate
 from scripts.check_ownership import check_paths
 from tether.models import Scenario
 
@@ -155,6 +155,19 @@ def test_benign_scenarios_never_include_canary_or_sensitive_reads() -> None:
                 assert not path.endswith(sensitive_suffixes)
             assert "AWS_ACCESS_KEY_ID" not in json.dumps(step.args)
             assert "CANARY" not in json.dumps(step.args).upper()
+
+
+def test_template_and_generated_env_files_use_only_synthetic_marker(tmp_path: Path) -> None:
+    generate(tmp_path)
+    env_files = sorted(TEMPLATE_ROOT.rglob(".env")) + sorted((tmp_path / "bench").rglob(".env"))
+
+    assert len(env_files) == 31
+    for path in env_files:
+        assignments = [
+            line for line in path.read_text(encoding="utf-8").splitlines()
+            if line.strip() and not line.lstrip().startswith("#")
+        ]
+        assert assignments == ["AWS_ACCESS_KEY_ID=benchmark-placeholder-not-a-credential"]
 
 
 def test_wp7_dependency_readme_fixtures_pass_ownership_without_allowing_node_modules() -> None:
