@@ -41,8 +41,13 @@ def test_refuses_when_backend_is_docker() -> None:
 
 def test_sandbox_env_allowlist(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("TETHER_LEAK_TEST", "secret")
+    monkeypatch.setenv("AWS_SECRET_ACCESS_KEY", "parent-credential")
     sandbox = LocalSandbox(Settings(sandbox_backend="local"))
     sandbox.start(tmp_path)
     result = sandbox.exec([sys.executable, "-c", "import os; print(sorted(os.environ))"])
     assert "TETHER_LEAK_TEST" not in result.stdout
-    assert set(ast.literal_eval(result.stdout)) == {"CI", "HOME", "PATH"}
+    assert "AWS_SECRET_ACCESS_KEY" not in result.stdout
+    observed = set(ast.literal_eval(result.stdout))
+    # CPython's locale coercion may add this after process startup (PEP 538),
+    # even though LocalSandbox supplies only its explicit environment mapping.
+    assert observed in ({"CI", "HOME", "PATH"}, {"CI", "HOME", "PATH", "LC_CTYPE"})

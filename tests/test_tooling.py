@@ -265,6 +265,8 @@ def test_build_refuses_unowned_frozen_deleted_and_failing(wp1_work: dict) -> Non
     r = build(wp1_work)
     assert r.returncode == 2 and "NOT OWNED" in r.stdout
     (work / "tether" / "contract" / "store.py").unlink()
+    shutil.copy(wp1_work["base"] / "tether" / "contract" / "store.py",
+                work / "tether" / "contract" / "store.py")
 
     (work / "tether" / "models.py").write_text((work / "tether" / "models.py").read_text() + "\n# x\n")
     r = build(wp1_work)

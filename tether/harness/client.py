@@ -1,6 +1,7 @@
 """Small synchronous client for the Tether HTTP API."""
 from __future__ import annotations
 
+import secrets
 import time
 from typing import Protocol
 from urllib.parse import quote
@@ -9,6 +10,7 @@ import httpx
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+from tether.audit.redact import Redactor
 from tether.models import (ApprovalView, ApproveContractRequest, Contract, CreateSessionRequest,
                            ReceiptBundle, ResolveRequest, SessionView, ToolRequest, ToolResponse)
 
@@ -17,7 +19,7 @@ class GatewayClient:
     def __init__(self, base_url: str | None = None, *, app: FastAPI | None = None,
                  admin_token: str) -> None:
         self.headers = {"X-Tether-Admin": admin_token, "Host": "127.0.0.1:8787"}
-        self._test = TestClient(app) if app is not None else None
+        self._test = TestClient(app, headers=self.headers) if app is not None else None
         self._http = httpx.Client(base_url=base_url or "http://127.0.0.1:8787", headers=self.headers,
                                   timeout=30) if app is None else None
 
@@ -29,7 +31,18 @@ class GatewayClient:
 
     @staticmethod
     def _model(response, model):
-        response.raise_for_status()
+        if response.is_error:
+            # Error bodies are useful when diagnosing client/server integration
+            # failures, but may echo credentials or canary values.
+            detail = response.text[:2000]
+            admin_token = response.request.headers.get("X-Tether-Admin", "")
+            if admin_token:
+                detail = detail.replace(admin_token, "[REDACTED]")
+            detail = Redactor(secrets.token_bytes(32)).redact_text(detail)[:500]
+            raise httpx.HTTPStatusError(
+                f"HTTP {response.status_code} for {response.request.method} {response.request.url}: {detail}",
+                request=response.request, response=response,
+            )
         return model.model_validate(response.json())
 
     def create_session(self, req: CreateSessionRequest) -> SessionView:

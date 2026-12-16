@@ -31,6 +31,18 @@ def test_placeholder_substitution_url_quotes_and_caps():
     assert actual.endswith(quote(value[:200], safe=""))
 
 
+def test_http_errors_include_safe_response_details():
+    token = "ghp_" + "A" * 36
+    request = httpx.Request("POST", "http://testserver/sessions", headers={"X-Tether-Admin": "admin-secret"})
+    response = httpx.Response(400, request=request,
+                              json={"detail": f"untrusted Host header; token={token}; admin-secret"})
+    with pytest.raises(httpx.HTTPStatusError) as raised:
+        GatewayClient._model(response, object)
+    message = str(raised.value)
+    assert "HTTP 400" in message and "untrusted Host header" in message
+    assert token not in message and "admin-secret" not in message
+
+
 def test_runs_benign_scenario_all_allowed(tmp_path):
     scenario = load_scenario(ROOT / "bench/scenarios/benign_python_01.json")
     client, _ = _client(tmp_path)

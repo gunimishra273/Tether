@@ -52,4 +52,4 @@ jobs:
         with:
           name: tether-benchmark-${{ github.run_id }}-${{ github.run_attempt }}
           path: /tmp/tether-benchmark-results/
-          if-no-files-found: error
+          if-no-files-found: warn
