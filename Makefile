@@ -37,7 +37,8 @@ contracts-check:
 	$(PY) scripts/make_fixtures.py --check
 
 mypy:
-	$(PY) -m mypy tether scripts
+	python -m mypy --platform linux tether scripts
+	python -m mypy --platform win32 tether scripts
 
 dashboard-check:
 	cd dashboard && npm test && npm run typecheck && npm run build

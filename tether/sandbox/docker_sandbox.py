@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import sys
 import time
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -34,8 +35,8 @@ class DockerSandbox:
             "security_opt": ["no-new-privileges"], "mem_limit": "512m", "pids_limit": 256,
             "read_only": True, "tmpfs": {"/tmp": "rw,noexec,nosuid,size=64m"},
         }
-        if os.name != "nt":
-            options["user"] = f"{os.getuid()}:{os.getgid()}"  # type: ignore[attr-defined]
+        if sys.platform != "win32":
+            options["user"] = f"{os.getuid()}:{os.getgid()}"
         self._container = self._client.containers.run(**options)
 
     def exec(self, argv: list[str], timeout_s: int = 60) -> ExecResult:

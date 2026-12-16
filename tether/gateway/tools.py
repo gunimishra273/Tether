@@ -89,6 +89,9 @@ class ToolExecutor:
     @staticmethod
     def _open_windows_no_follow(path: Path, flags: int) -> int:
         """Open the final path component itself, then reject Windows reparse points."""
+        if sys.platform != "win32":
+            raise OSError("Windows-only code path")
+
         import ctypes
         import msvcrt
         from ctypes import wintypes
