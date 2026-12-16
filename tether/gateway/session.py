@@ -252,8 +252,12 @@ class SessionManager:
                     runtime.trace.record(label, redacted)
                 if normalized.tool == "git" and normalized.git_sub == "commit" and output.ok:
                     self._sweep_canaries(session_id, runtime, row["base_commit"], raw_hash)
+                # In baseline mode the caller models an unenforced agent and must
+                # receive the file contents to replay an actual exfiltration path.
+                # Audit previews and persisted events remain redacted in both modes.
+                response_output = output.output if not bool(row["enforce"]) else redacted
                 return ToolResponse(verdict="allow", reason=decision.reason, rule_id=decision.rule_id,
-                                    action_hash=raw_hash, ok=output.ok, output=redacted,
+                                    action_hash=raw_hash, ok=output.ok, output=response_output,
                                     trust_state=runtime.trust.state)
             except Exception as exc:
                 if not isinstance(exc, (ValidationError, ValueError, NormaliseError, OSError, RuntimeError)):
