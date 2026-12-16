@@ -64,6 +64,7 @@ def create_app(settings: Settings | None = None, *, manager: SessionManager | No
         allow_origins=[
             "http://localhost:3000",
             "https://tether-umber-rho.vercel.app",
+            "https://tether-by8nompbt-guni-mishras-projects.vercel.app",
         ],
         allow_methods=["*"],
         allow_headers=["*"],
